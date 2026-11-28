@@ -1,0 +1,10 @@
+services:
+  autz-lab:
+    build:
+      context: .
+      target: development
+    ports:
+      - "127.0.0.1:${AUTZ_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: development
+      NEXT_TELEMETRY_DISABLED: "1"

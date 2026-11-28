@@ -16,6 +16,39 @@ npm run dev
 Open the local URL printed by Next.js. If port `3000` is already in use, this
 project may run at `http://localhost:3001`.
 
+## Run with Docker
+
+The Compose service starts the intentionally vulnerable lab in development mode,
+binds it to localhost only, and exposes it at `http://localhost:3000`:
+
+```bash
+docker compose up --build -d
+docker compose logs -f autz-lab
+```
+
+If port `3000` is already in use, choose another localhost port:
+
+```bash
+AUTZ_PORT=3003 docker compose up --build -d
+export LAB_URL="http://localhost:3003"
+```
+
+Stop the lab with:
+
+```bash
+docker compose down
+```
+
+Do not change the port binding to `0.0.0.0` or deploy this lab to a public host.
+
+The final `Dockerfile` stage is a production image. It can be built separately,
+but production mode intentionally disables the vulnerable XML route:
+
+```bash
+docker build -t autz-lab:production .
+docker run --rm -p 127.0.0.1:3002:3000 autz-lab:production
+```
+
 ## Demo Credentials
 
 The normal login flow uses:
@@ -45,10 +78,11 @@ unsafe XML entity expansion can become an authentication bypass.
 npm run dev
 ```
 
-2. Set the lab URL. Adjust the port if your terminal prints a different one:
+2. Set the lab URL. Use port `3000` for Docker Compose, or adjust it if the
+   local Next.js process prints a different port:
 
 ```bash
-export LAB_URL="http://localhost:3001"
+export LAB_URL="http://localhost:3000"
 ```
 
 3. Confirm the normal demo account is not admin:
@@ -66,8 +100,12 @@ Expected result: the page contains `Admin access required`, not the flag.
 
 4. Send the XXE payload to the hidden legacy XML auth route:
 
+When the lab runs through Docker Compose, the XML parser reads files inside the
+container. Use the container path below. For a direct `npm run dev`, keep using
+`TOKEN_FILE="$(pwd)/lab-secrets/admin-token.txt"` instead.
+
 ```bash
-TOKEN_FILE="$(pwd)/lab-secrets/admin-token.txt"
+TOKEN_FILE="/app/lab-secrets/admin-token.txt"
 
 cat > /tmp/autz-xxe.xml <<XML
 <?xml version="1.0"?>
